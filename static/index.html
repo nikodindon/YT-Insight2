@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YT-Insight · Studio</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script defer src="/static/ui.js"></script>
+  </head>
+  <body>
+    <aside>
+      <header><b class="logo">▶</b> YT-Insight <small>2</small></header>
+      <button class="primary" id="new">＋　Nouvelle analyse</button>
+      <h4>Bibliothèque</h4>
+      <input
+        type="search"
+        id="search"
+        placeholder="Rechercher un titre…"
+        aria-label="Rechercher un titre"
+      />
+      <nav id="list"></nav>
+      <footer>●　Stockage sur cet ordinateur</footer>
+    </aside>
+    <main>
+      <div class="top">
+        STUDIO　 /　 <span id="crumb">Nouvelle analyse</span
+        ><button id="theme" title="Changer de thème">◐</button>
+      </div>
+      <form id="editor">
+        <section class="hero">
+          <div class="wave" aria-hidden="true"></div>
+          <small>STUDIO D’ANALYSE</small>
+          <h1>De la vidéo aux idées.</h1>
+          <p>Transcrivez, explorez et retrouvez les passages essentiels.</p>
+        </section>
+        <article>
+          <div class="bar">
+            <h2><i>01</i> Source</h2>
+            <button type="button" id="sample">Essayer un exemple ↗</button>
+          </div>
+          <div class="tabs">
+            <button id="youtube" class="selected" type="button">YouTube</button
+            ><button type="button" id="paste">Texte ou archive V1</button>
+          </div>
+          <div id="video">
+            <input
+              name="url"
+              aria-label="Lien YouTube"
+              placeholder="https://www.youtube.com/watch?v=…"
+              type="url"
+              required
+            />
+            <details>
+              <summary>Réglages de transcription</summary>
+              <div class="grid">
+                <label
+                  >Whisper<select name="whisper">
+                    <option>tiny</option>
+                    <option>base</option>
+                    <option selected>small</option>
+                    <option>medium</option>
+                    <option>large-v3</option>
+                    <option>turbo</option>
+                  </select></label
+                ><label
+                  >Calcul<select name="device">
+                    <option value="cpu">CPU · INT8</option>
+                    <option value="cuda">CUDA · FP16</option>
+                  </select></label
+                ><label
+                  >Langue audio<select name="language">
+                    <option value="">Automatique</option>
+                    <option>fr</option>
+                    <option>en</option>
+                    <option>ja</option>
+                    <option>de</option>
+                    <option>es</option>
+                    <option>it</option>
+                  </select></label
+                >
+              </div>
+            </details>
+          </div>
+          <div id="document" hidden>
+            <input
+              name="title"
+              placeholder="Titre du document"
+              aria-label="Titre"
+            /><textarea
+              rows="5"
+              name="text"
+              placeholder="Collez votre transcription…"
+              aria-label="Transcription"
+            ></textarea
+            ><input type="file" id="file" accept=".txt,.json" />
+          </div>
+        </article>
+        <article>
+          <h2><i>02</i> Analyse</h2>
+          <div class="grid">
+            <label>Moteur<select name="provider" id="provider"></select></label
+            ><label class="ai"
+              >Modèle
+              <div class="bar">
+                <input
+                  name="model"
+                  placeholder="Automatique"
+                  list="models"
+                /><button
+                  id="refresh"
+                  type="button"
+                  title="Charger les modèles"
+                >
+                  ↻
+                </button>
+              </div>
+              <datalist id="models"></datalist></label
+            ><label class="ai"
+              >Profondeur<select name="depth" id="depth"></select
+            ></label>
+          </div>
+          <p id="notice"></p>
+          <details class="ai">
+            <summary>Rubriques et consignes</summary>
+            <div id="sections"></div>
+            <label
+              >Angle personnalisé<input
+                name="focus"
+                maxlength="600"
+                placeholder="Ex. comparer les arguments techniques" /></label
+            ><label
+              >Caractères par extrait<input
+                type="number"
+                name="budget"
+                value="12000"
+                min="2000"
+                max="500000"
+            /></label>
+          </details>
+        </article>
+        <div class="bar">
+          <p id="estimate"></p>
+          <button class="primary" id="submit">Lancer l’analyse　→</button>
+        </div>
+      </form>
+      <section id="viewer" hidden>
+        <h1 id="title"></h1>
+        <p id="meta"></p>
+        <article>
+          <div id="stage"></div>
+          <progress></progress>
+        </article>
+        <div class="actions">
+          <button id="again">Reprendre / modifier</button
+          ><button id="md">↓ Markdown</button><button id="json">↓ JSON</button
+          ><button id="delete">Supprimer</button>
+        </div>
+        <article>
+          <div class="tabs">
+            <button id="report">Rapport</button
+            ><button id="transcript">Transcription</button>
+          </div>
+          <input
+            id="filter"
+            type="search"
+            placeholder="Filtrer les passages…"
+            aria-label="Filtrer les passages"
+          />
+          <div id="content"></div>
+        </article>
+      </section>
+      <p role="alert" id="error"></p>
+    </main>
+  </body>
+</html>
