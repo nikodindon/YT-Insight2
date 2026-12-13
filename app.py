@@ -3,6 +3,7 @@ from pathlib import Path
 from flask import Flask, request, abort, jsonify
 import requests
 import engine as e
+from local_server import local_server
 from dotenv import load_dotenv
 from ipaddress import IPv4Address
 
@@ -151,9 +152,14 @@ def home():
     return app.send_static_file("index.html")
 
 
+def default_models():
+    return {"Local": os.getenv("LOCAL_MODEL", "").strip(),
+            "LiteLLM": os.getenv("LITELLM_MODEL", "").strip()}
+
+
 @app.get("/api/options")
 def options():
-    return jsonify(sections=e.SECTIONS, depth=list(e.DEPTH), providers=e.PROVIDERS)
+    return jsonify(sections=e.SECTIONS, depth=list(e.DEPTH), providers=e.PROVIDERS, defaults=default_models())
 
 
 @app.get("/api/jobs")
@@ -197,7 +203,8 @@ def submit():
     d = request.json
     try:
         provider = d["provider"]
-        if provider == "LiteLLM" and not d.get("model", "").strip():
+        model = d.get("model", "").strip() or default_models().get(provider, "")
+        if provider == "LiteLLM" and not model:
             raise ValueError("Sélectionnez un modèle LiteLLM avant l’envoi.")
         depth = d["depth"]
         sections = d["sections"]
@@ -243,7 +250,7 @@ def submit():
             device=device,
             whisper=whisper,
             language=lang,
-            model=d.get("model", "").strip()[:160],
+            model=model[:160],
             focus=d.get("focus", "").strip()[:600],
         )
     except (KeyError, AttributeError, TypeError, ValueError, OverflowError) as err:
@@ -262,7 +269,7 @@ def submit():
     return jsonify(id=j["id"]), 202
 
 
-if __name__ == "__main__":
+def main():
     from waitress.server import create_server
 
     server = create_server(
@@ -283,3 +290,8 @@ if __name__ == "__main__":
     if host == "0.0.0.0":
         print("Attention : accès sans authentification sur toutes les interfaces IPv4.", flush=True)
     server.run()
+
+
+if __name__ == "__main__":
+    with local_server():
+        main()

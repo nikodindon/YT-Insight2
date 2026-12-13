@@ -73,7 +73,7 @@ function configure(reset = true) {
   fields.model.required = p === "LiteLLM";
   fields.model.placeholder = p === "LiteLLM" ? "Modèle requis" : "Automatique";
   if (reset) {
-    fields.model.value = "";
+    fields.model.value = options.defaults[p] || "";
     $("models").replaceChildren();
   }
   document
@@ -101,7 +101,7 @@ $("refresh").onclick = async () => {
   const data = await api("models", post({ provider }));
   if (provider !== fields.provider.value) return;
   $("models").replaceChildren(...data.models.map((m) => new Option(m, m)));
-  fields.model.value = data.models[0] || "";
+  fields.model.value ||= data.models[0] || "";
 };
 function check(sections) {
   for (const el of document.querySelectorAll("#sections input"))

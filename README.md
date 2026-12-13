@@ -51,18 +51,35 @@ Si le fichier existe déjà, y régler `YT_HOST=0.0.0.0` et `YT_PORT=8765`. Red�
 
 ### llama.cpp, Ollama ou LM Studio
 
-Démarrer le serveur de modèles indépendamment du studio. Le studio utilise GET /models et POST /chat/completions sous la racine configurée. Saisir directement le modèle si le catalogue est indisponible. Pour Ollama, définir par exemple `export LOCAL_URL=http://127.0.0.1:11434/v1`. Une clé facultative peut être fournie dans LOCAL_KEY.
+Les réglages se trouvent dans `.env` à la racine. Si le fichier existe déjà, ajouter uniquement les nouvelles lignes de .env.example. Protéger les secrets avec `chmod 600 .env`.
+
+Pour un serveur déjà lancé, renseigner sa racine API et laisser LOCAL_MODEL_PATH vide. LOCAL_MODEL préremplit le champ du studio et reste modifiable. Si le champ est vide, le studio prend le premier modèle du catalogue local.
+
+~~~dotenv
+LOCAL_URL=http://127.0.0.1:8080/v1
+LOCAL_MODEL=
+LOCAL_KEY=
+LOCAL_MODEL_PATH=
+~~~
+
+Pour démarrer automatiquement un GGUF avec le studio, installer llama-server et compléter ces valeurs. Conserver une URL locale de la forme http://127.0.0.1:PORT/v1. Le modèle est chargé dès le démarrage, même si le premier travail utilise LiteLLM. Le studio attend sa disponibilité jusqu’à cinq minutes et arrête son processus à la fermeture normale.
+
+~~~dotenv
+LOCAL_MODEL_PATH="/mnt/data/modeles/mon-modele.gguf"
+LLAMA_SERVER_BIN=/opt/llama.cpp/build/bin/llama-server
+LOCAL_MODEL=mon-modele
+LLAMA_SERVER_ARGS="-ngl 99 -cmoe -c 8192"
+~~~
 
 ### LiteLLM sur le réseau
 
-Dans le terminal qui lance le studio, adapter l’adresse du proxy. Le client ne suit pas les redirections. Préférer HTTPS avec un certificat valide. Pour une autorité privée, définir YT_CA vers son fichier PEM.
+Utiliser le nom du modèle exposé par le proxy. La clé virtuelle LITELLM_KEY est prioritaire. Si elle est vide, le studio utilise LITELLM_MASTER_KEY pour les requêtes vers le proxy. Préférer une clé virtuelle limitée, surtout si le studio est accessible sur le réseau. Utiliser HTTPS et, pour une autorité privée, définir YT_CA vers son fichier PEM.
 
-~~~bash
-export LITELLM_URL=https://litellm.maison.example/v1
-read -rsp 'Clé LiteLLM : ' LITELLM_KEY
-export LITELLM_KEY
-echo
-python app.py
+~~~dotenv
+LITELLM_URL=https://litellm.maison.example/v1
+LITELLM_MODEL=mon-alias
+LITELLM_KEY=
+LITELLM_MASTER_KEY="remplacer-par-la-cle-du-proxy"
 ~~~
 
 Les deux configurations HTTP coexistent. Redémarrer après une modification des variables. Le proxy peut router vers un fournisseur externe selon son propre paramétrage.
@@ -119,7 +136,7 @@ Les huit axes sont les forces, concepts, implications, faiblesses, contradiction
 python -m unittest -v
 ~~~
 
-16 tests couvrent les entrées, la conservation des variantes, la reprise, la réduction, les protections HTTP, les deux routes de modèles sur serveur de test et les simulations Codex et Whisper. Pour le parcours graphique, lancer une instance sur le port par défaut avec un dossier YT_HOME vide, installer Playwright pour Node et exécuter `CHROMIUM=/chemin/vers/chromium node smoke.cjs` sous Linux. Ce test crée puis supprime un dossier d’exemple.
+17 tests couvrent les entrées, la conservation des variantes, la reprise, la réduction, les protections HTTP, les deux routes de modèles sur serveur de test et les simulations Codex et Whisper. Pour le parcours graphique, lancer une instance sur le port par défaut avec un dossier YT_HOME vide, installer Playwright pour Node et exécuter `CHROMIUM=/chemin/vers/chromium node smoke.cjs` sous Linux. Ce test crée puis supprime un dossier d’exemple.
 
 ## Roadmap
 

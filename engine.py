@@ -128,6 +128,8 @@ def endpoint(provider, path, payload=None):
     if urlsplit(url).scheme not in ("http", "https") or urlsplit(url).username:
         raise ValueError("URL serveur incorrecte.")
     key = env(prefix + "_KEY")
+    if provider == "LiteLLM" and not key:
+        key = env("LITELLM_MASTER_KEY")
     with requests.Session() as session:
         session.trust_env = False
         r = session.request(

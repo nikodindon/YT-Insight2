@@ -3,6 +3,7 @@ from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import engine as e
+import local_server
 
 tmp = tempfile.TemporaryDirectory()
 os.environ["YT_HOME"] = tmp.name
@@ -27,6 +28,7 @@ class Server(BaseHTTPRequestHandler):
 
 class Studio(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.dict(os.environ, LOCAL_MODEL="", LITELLM_MODEL="", LITELLM_MASTER_KEY=""))
         self.assertEqual(a.root, Path(tmp.name))
         a.db("delete from jobs")
         self.c = a.app.test_client()
@@ -137,6 +139,12 @@ class Studio(unittest.TestCase):
                 self.assertEqual(server.payload["model"], "test")
                 self.assertEqual(j["report"], "# Synthese")
                 self.assertNotIn("fake", json.dumps(j))
+                with patch.dict(os.environ, LITELLM_KEY="", LITELLM_MASTER_KEY="private-test", LITELLM_MODEL="alias", LOCAL_MODEL="gguf"):
+                    self.assertEqual(self.run_job(provider="LiteLLM")["model"], "alias")
+                    self.assertEqual(server.auth, "Bearer private-test")
+                    self.assertEqual(self.run_job(provider="Local")["model"], "gguf")
+                    self.assertIsNone(server.auth)
+                    self.assertNotIn("private-test", self.c.get("/api/options").get_data(as_text=True))
             server.shutdown()
 
     def test_codex(self):
@@ -210,3 +218,20 @@ class Studio(unittest.TestCase):
         ) as run:
             self.assertEqual(self.run_job(provider="ChatGPT")["state"], "error")
             run.assert_called_once()
+
+    def test_managed_model(self):
+        from unittest.mock import Mock
+        import requests
+        path = Path(tmp.name) / "mon modèle.gguf"
+        path.touch()
+        with patch.dict(os.environ, LOCAL_MODEL_PATH=str(path), LOCAL_MODEL="test",
+                        LOCAL_URL="http://127.0.0.1:8080/v1", LITELLM_MASTER_KEY="secret"), patch(
+            "local_server.subprocess.Popen"
+        ) as launch, patch("requests.Session.get", side_effect=[
+            requests.ConnectionError(), Mock(status_code=200)
+        ]):
+            launch.return_value.poll.return_value = None
+            with local_server.local_server():
+                self.assertIn(str(path), launch.call_args.args[0])
+                self.assertNotIn("LITELLM_MASTER_KEY", launch.call_args.kwargs["env"])
+            launch.return_value.terminate.assert_called_once()
