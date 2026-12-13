@@ -162,3 +162,40 @@ class Studio(unittest.TestCase):
             self.assertEqual(
                 self.run_job(provider="Local", model="m")["state"], "error"
             )
+
+    def test_whisper_fallback_and_cleanup(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        def prepare(dl, data):
+            path = Path(dl.params["outtmpl"]["default"].replace("%(ext)s", "wav"))
+            path.write_bytes(b"test")
+            return str(path)
+
+        cpu = Mock()
+        cpu.transcribe.return_value = (
+            [SimpleNamespace(start=1, end=2, text="bonjour")],
+            SimpleNamespace(duration=3, language="fr"),
+        )
+        with patch(
+            "yt_dlp.YoutubeDL.YoutubeDL.extract_info", return_value={"title": "Titre"}
+        ), patch("yt_dlp.YoutubeDL.YoutubeDL.prepare_filename", prepare), patch(
+            "faster_whisper.WhisperModel",
+            side_effect=[RuntimeError("CUDA out of memory"), cpu],
+        ) as model:
+            j = self.run_job(url="https://youtu.be/12345678901", text="", device="cuda")
+            self.assertEqual(j["state"], "done", j["stage"])
+            self.assertEqual(j["device_used"], "cpu")
+            self.assertEqual(model.call_args.kwargs["compute_type"], "int8")
+            self.assertFalse(Path(cpu.transcribe.call_args.args[0]).exists())
+
+    def test_codex_requires_chatgpt(self):
+        with patch.object(e.shutil, "which", return_value="codex"), patch.object(
+            e.subprocess,
+            "run",
+            return_value=subprocess.CompletedProcess(
+                [], 0, b"Logged in using an API key", b""
+            ),
+        ) as run:
+            self.assertEqual(self.run_job(provider="ChatGPT")["state"], "error")
+            run.assert_called_once()
