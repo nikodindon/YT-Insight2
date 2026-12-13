@@ -54,6 +54,17 @@ class Studio(unittest.TestCase):
     def test_origin(self):
         self.assertEqual(self.c.post("/api/jobs", json=self.data).status_code, 403)
 
+    def test_lan(self):
+        with patch.object(a, "host", "0.0.0.0"):
+            url = "http://192.168.1.15:8765"
+            with self.c.get("/", base_url=url) as response:
+                self.assertEqual(response.status_code, 200)
+            for origin, expected in [(url, 202), ("http://other.invalid", 403)]:
+                response = self.c.post("/api/jobs", base_url=url, json=self.data,
+                                       headers={"Origin": origin})
+                self.assertEqual(response.status_code, expected)
+            self.assertEqual(self.c.get("/", base_url="http://bad.invalid").status_code, 400)
+
     def test_host(self):
         self.assertEqual(
             self.c.get("/", headers={"Host": "test.invalid"}).status_code, 400

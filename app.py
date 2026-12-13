@@ -3,10 +3,30 @@ from pathlib import Path
 from flask import Flask, request, abort, jsonify
 import requests
 import engine as e
+from dotenv import load_dotenv
+from ipaddress import IPv4Address
+
+load_dotenv(Path(__file__).with_name(".env"), interpolate=False)
+host = str(IPv4Address(os.getenv("YT_HOST", "127.0.0.1")))
+allowed = {"127.0.0.1", "localhost", host}
+allowed.update(name.strip().lower() for name in os.getenv("YT_ALLOWED_HOSTS", "").split(",") if name.strip())
+
+
+def trusted_host(name):
+    if name in allowed:
+        return True
+    if host != "0.0.0.0":
+        return False
+    try:
+        IPv4Address(name)
+        return True
+    except ValueError:
+        return False
+
 
 app = Flask(__name__)
 app.config.update(
-    MAX_CONTENT_LENGTH=4_000_000, TRUSTED_HOSTS=["127.0.0.1", "localhost"]
+    MAX_CONTENT_LENGTH=4_000_000
 )
 root = Path(os.getenv("YT_HOME", Path.home() / ".yt-insight2"))
 root.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -104,6 +124,8 @@ def worker():
 
 @app.before_request
 def guard():
+    if not trusted_host(request.host.partition(":")[0].lower()):
+        abort(400)
     if request.method not in ("GET", "HEAD"):
         if (
             request.headers.get("Origin") != f"http://{request.host}"
@@ -244,7 +266,7 @@ if __name__ == "__main__":
     from waitress.server import create_server
 
     server = create_server(
-        app, host="127.0.0.1", port=port, max_request_body_size=4100000
+        app, host=host, port=port, max_request_body_size=4100000
     )
     for raw in db("select data from jobs order by rowid"):
         job = json.loads(raw)
@@ -257,5 +279,7 @@ if __name__ == "__main__":
             )
             save(job)
     threading.Thread(target=worker, daemon=True).start()
-    print(f"YT-Insight → http://127.0.0.1:{port}", flush=True)
+    print(f"YT-Insight → écoute sur {host}:{port}", flush=True)
+    if host == "0.0.0.0":
+        print("Attention : accès sans authentification sur toutes les interfaces IPv4.", flush=True)
     server.run()

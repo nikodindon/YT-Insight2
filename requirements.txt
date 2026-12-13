@@ -3,3 +3,4 @@ waitress>=3.0.2,<4
 requests>=2.32.4,<3
 yt-dlp[default]>=2026.1.1
 faster-whisper>=1.1,<2
+python-dotenv>=1.1,<2

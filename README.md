@@ -27,6 +27,19 @@ Ouvrir [127.0.0.1:8765](http://127.0.0.1:8765). Pour un premier essai hors ligne
 
 Pour une machine sans écran, démarrer le studio sur cette machine et ouvrir depuis le poste client un tunnel avec `ssh -N -L 8765:127.0.0.1:8765 niko@mon-serveur`. Remplacer le nom d’hôte puis ouvrir la même adresse locale. Garder le service sur la boucle locale.
 
+## Accès réseau local
+
+Le fichier facultatif `.env` se place à côté de `app.py`. Sans fichier, le studio écoute sur 127.0.0.1. Pour activer toutes les interfaces IPv4 sur un réseau de confiance, lancer depuis la racine du dépôt après installation des dépendances :
+
+~~~bash
+cp -n .env.example .env
+python app.py
+~~~
+
+Si le fichier existe déjà, y régler `YT_HOST=0.0.0.0` et `YT_PORT=8765`. Redémarrer puis ouvrir http://IP_DU_SERVEUR:8765 depuis le client. Pour un nom DNS, renseigner YT_ALLOWED_HOSTS avec les noms autorisés séparés par des virgules. Les variables du terminal sont prioritaires. Le fichier .env est ignoré par Git.
+
+**Attention** — Tout client pouvant joindre le service peut consulter ou supprimer des dossiers et lancer des analyses avec les moteurs configurés. Restreindre le port au réseau de confiance avec le pare-feu. Ne pas exposer sur Internet.
+
 ## Moteurs
 
 | Choix dans le studio | Destination | Modèle |
@@ -87,7 +100,7 @@ Les huit axes sont les forces, concepts, implications, faiblesses, contradiction
 
 - **Migration V1** — importer un fichier *.transcript.json, un export contenant transcription.segments ou du texte UTF-8. Un rapport sans transcription ne suffit pas. L’import reprend le texte et les débuts de segments. Le lien original et l’ancien rapport ne sont pas repris.
 - **Exports** — Markdown pour la lecture, JSON pour le dossier complet, avec réglages, segments et rapport Markdown. Le schéma diffère de la V1. Traiter le contenu généré comme non fiable dans les lecteurs Markdown externes.
-- **Confidentialité** — interface sans CDN, sur 127.0.0.1 uniquement, sans authentification applicative. Réserver à un poste de confiance. SQLite en clair dans ~/.yt-insight2/studio.db. Copier la base serveur arrêté. Supprimer un dossier ne supprime pas ses autres variantes ou les exports téléchargés.
+- **Confidentialité** — interface sans CDN, sur 127.0.0.1 par défaut, sans authentification applicative. Réserver à un poste de confiance. SQLite en clair dans ~/.yt-insight2/studio.db. Copier la base serveur arrêté. Supprimer un dossier ne supprime pas ses autres variantes ou les exports téléchargés.
 - **Exploitation** — YT_HOME change le dossier de données et YT_PORT le port. Une seule instance par base. Au démarrage, les travaux en attente repartent et ceux interrompus sont signalés pour reprise manuelle. L’audio temporaire est supprimé à la sortie normale du traitement.
 
 ## Dépannage
@@ -106,7 +119,7 @@ Les huit axes sont les forces, concepts, implications, faiblesses, contradiction
 python -m unittest -v
 ~~~
 
-15 tests couvrent les entrées, la conservation des variantes, la reprise, la réduction, les protections HTTP, les deux routes de modèles sur serveur de test et les simulations Codex et Whisper. Pour le parcours graphique, lancer une instance sur le port par défaut avec un dossier YT_HOME vide, installer Playwright pour Node et exécuter `CHROMIUM=/chemin/vers/chromium node smoke.cjs` sous Linux. Ce test crée puis supprime un dossier d’exemple.
+16 tests couvrent les entrées, la conservation des variantes, la reprise, la réduction, les protections HTTP, les deux routes de modèles sur serveur de test et les simulations Codex et Whisper. Pour le parcours graphique, lancer une instance sur le port par défaut avec un dossier YT_HOME vide, installer Playwright pour Node et exécuter `CHROMIUM=/chemin/vers/chromium node smoke.cjs` sous Linux. Ce test crée puis supprime un dossier d’exemple.
 
 ## Roadmap
 
